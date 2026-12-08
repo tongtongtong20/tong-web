@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GLB 粒子模型</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    /* 柔和的白色背景 */
+    --terrain-background: radial-gradient(ellipse 65% 85% at 51% 42%, var(--terrain-sky, #e6d9c5) 0%, #c7bead 52%, #bab1a3 100%);
+    background: var(--terrain-background);
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, "Segoe UI", sans-serif;
+    color: #3a4356;
+  }
+
+  #app { position: fixed; inset: 0; }
+  #homeLink { position: fixed; right: 16px; bottom: 18px; z-index: 11; border-radius: 20px;
+    padding: 7px 13px; background: #fff7e8dd; color: #45382e; font-size: 13px; text-decoration: none; }
+
+  @media (max-width: 540px) {
+    #homeLink { right: 12px; bottom: 76px; }
+  }
+  canvas { display: block; }
+
+  /* 标题与提示 */
+  #hint {
+    position: fixed; left: 26px; top: 22px;
+    pointer-events: none; user-select: none;
+    line-height: 1.6;
+  }
+  #hint h1 { font-size: 15px; font-weight: 600; letter-spacing: .08em; color: #4a5468; }
+  #hint p  { font-size: 12px; color: #98a2b6; margin-top: 4px; }
+
+  #modelPicker {
+    position: fixed; right: 26px; top: 22px; z-index: 2;
+    display: flex; align-items: center; gap: 10px;
+    color: #7c879e; font-size: 12px;
+  }
+  #modelSelect {
+    max-width: min(260px, 52vw); padding: 9px 32px 9px 13px;
+    color: #3a4356; background: rgba(255,255,255,.86);
+    border: 1px solid rgba(120,140,180,.28); border-radius: 12px;
+    font: inherit; font-size: 13px; box-shadow: 0 4px 16px rgba(96,120,170,.1);
+  }
+  #modelSelect:disabled { opacity: .6; }
+
+  /* 底部按钮 */
+  #toggle {
+    position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%);
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 14px 34px;
+    font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: .06em;
+    color: #2f3849;
+    background: rgba(255,255,255,.82);
+    border: 1px solid rgba(120,140,180,.28);
+    border-radius: 999px;
+    box-shadow: 0 6px 22px rgba(96,120,170,.16), 0 1px 0 rgba(255,255,255,.9) inset;
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition: transform .22s ease, box-shadow .22s ease, background .22s ease;
+  }
+  #toggle:hover { transform: translateX(-50%) translateY(-2px); box-shadow: 0 10px 28px rgba(96,120,170,.24); background: rgba(255,255,255,.95); }
+  #toggle:active { transform: translateX(-50%) translateY(0) scale(.98); }
+  #toggle .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: linear-gradient(135deg, #ff6b8b, #7a6bff);
+    transition: background .3s ease;
+  }
+  #toggle.on .dot { background: linear-gradient(135deg, #33d0a0, #3a9bff); }
+
+  #overlay {
+    position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px;
+    background: var(--terrain-background); z-index: 10;
+    text-align: center; padding: 24px;
+    transition: opacity .45s ease, visibility 0s linear;
+  }
+  #overlay.hide {
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition-delay: 0s, .45s;
+  }
+  .loading-dots { display: flex; align-items: center; gap: 8px; height: 24px; }
+  .loading-dots i {
+    width: 7px; height: 7px; border-radius: 50%; background: #8b6141;
+    animation: loading-rise 1.15s ease-in-out infinite;
+  }
+  .loading-dots i:nth-child(2) { animation-delay: .13s; }
+  .loading-dots i:nth-child(3) { animation-delay: .26s; }
+  @keyframes loading-rise {
+    0%, 60%, 100% { transform: translateY(0); opacity: .4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+  #overlay.hide .loading-dots i { animation-play-state: paused; }
+  #overlay .msg { font-size: 13px; color: #534236; max-width: 520px; line-height: 1.8; }
+  #overlay .msg code { background: #fff7e8; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  #overlay.error .loading-dots { display: none; }
+  #overlay.error .msg { color: #8c3d32; }
+  body.loading :is(#hint,#modelPicker,#toggle,#descriptionPanel) { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) {
+    #overlay { transition: none; }
+    .loading-dots i { animation: none; }
+  }
+
+  #descriptionPanel {
+    position: fixed; z-index: 2; left: 50%; bottom: 116px;
+    width: min(860px, calc(100vw - 48px)); max-height: 25vh;
+    overflow: auto; padding: 18px 24px;
+    color: #354054; text-align: center;
+    background: rgba(255,255,255,.90);
+    border: 1px solid rgba(120,140,180,.2); border-radius: 18px;
+    box-shadow: 0 12px 36px rgba(65,80,110,.12);
+    backdrop-filter: blur(12px);
+    opacity: 0; pointer-events: none;
+    transform: translate(-50%, 12px);
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  #descriptionPanel.visible {
+    opacity: 1; pointer-events: auto; transform: translate(-50%, 0);
+  }
+  #descriptionTitle { margin: 0 0 7px; font-size: 21px; line-height: 1.4; font-weight: 700; }
+  #descriptionBody { margin: 0; font-size: 14px; line-height: 1.85; color: #4b566b; }
+
+  @media (max-width: 600px) {
+    #hint { left: 16px; top: 14px; }
+    #hint h1 { font-size: 11px; letter-spacing: .04em; }
+    #hint p { max-width: 145px; font-size: 10px; }
+    #modelPicker {
+      top: 66px; right: 12px; left: 12px;
+      justify-content: space-between; gap: 8px;
+    }
+    #modelSelect { max-width: 75vw; padding: 8px 26px 8px 10px; font-size: 11px; }
+    #toggle { bottom: 18px; padding: 12px 25px; font-size: 13px; }
+    #descriptionPanel {
+      bottom: 78px; width: calc(100vw - 28px); max-height: 30vh;
+      padding: 12px 15px; border-radius: 14px;
+    }
+    #descriptionTitle { margin-bottom: 4px; font-size: 18px; }
+    #descriptionBody { font-size: 12px; line-height: 1.65; text-align: left; }
+  }
+</style>
+</head>
+<body class="loading">
+<a id="homeLink" href="../index.html">返回首页</a>
+  <div id="app"></div>
+
+  <div id="hint">
+    <h1>GLB PARTICLE SYSTEM</h1>
+    <p>拖拽旋转 · 滚轮缩放 · 点击下方按钮切换文字</p>
+  </div>
+
+  <label id="modelPicker" for="modelSelect">
+    <span>示例模型</span>
+    <select id="modelSelect">
+      <option value="丹霞.glb">丹霞地貌</option>
+      <option value="冰川.glb">冰川地貌</option>
+      <option value="沙漠.glb">沙漠地貌</option>
+      <option value="喀斯特上层.glb">喀斯特地表地貌</option>
+      <option value="喀斯特下层.glb">喀斯特溶洞地貌</option>
+      <option value="风蚀.glb">雅丹地貌</option>
+      <option value="海峡.glb">海峡地貌</option>
+      <option value="黄土.glb">黄土地貌</option>
+      <option value="火山.glb">火山地貌</option>
+    </select>
+  </label>
+
+  <button id="toggle"><span class="dot"></span><span id="toggleLabel">变成文字</span></button>
+
+  <section id="descriptionPanel" aria-hidden="true">
+    <h2 id="descriptionTitle"></h2>
+    <p id="descriptionBody"></p>
+  </section>
+
+  <div id="overlay">
+    <div class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="msg" id="overlayMsg" role="status">正在加载模型…</div>
+  </div>
+
+<script>
+  // 兜底：如果模块脚本没能启动（例如文件缺失），不要一直停在“正在加载”
+  const route = new URLSearchParams(location.search);
+const glow = route.get('glow');
+if (glow && /^\d{1,3},\d{1,3},\d{1,3}$/.test(glow)) {
+  const rgb = glow.split(',').map(value => Math.min(255, Number(value)));
+  document.documentElement.style.setProperty('--terrain-sky', 'rgb('+rgb.join(',')+')');
+}
+  window.__appStarted = false;
+  setTimeout(function () {
+    if (!window.__appStarted) {
+      var ov = document.getElementById('overlay');
+      ov.classList.add('error');
+      document.getElementById('overlayMsg').innerHTML =
+        '页面脚本没能启动。<br>请确认 <code>libs</code> 目录下的文件都在，并打开浏览器控制台（F12）看具体报错。';
+    }
+  }, 8000);
+</script>
+
+<script src="./offline-libs.js"></script>
+<script>
+const { GLTFLoader } = GLTFExports;
+const { OrbitControls } = OrbitExports;
+window.__appStarted = true;
+
+/* ============================================================
+   配置区：改这里即可
+   ============================================================ */
+const CONFIG = {
+  defaultModel: '丹霞.glb',
+  particleCount: 60000,        // 粒子总数，越大越细腻也越吃性能
+  targetSize:  6,              // 模型显示尺寸（世界单位）
+  pointSize:   0.030,          // 粒子大小
+};
+
+const MODEL_DESCRIPTIONS = {
+  '丹霞.glb': `丹霞地貌
+赤色砂砾岩层，在流水侵蚀与风化作用下慢慢蜕变。丹崖错落，赤壁连绵，层理如卷，云霞落于山壁。柔和的水与风，以千万年为笔，在大地之上晕染出热烈明艳的画卷，是独属于红层大地浪漫而壮阔的容颜。`,
+  '冰川.glb': `冰川地貌
+冰川缓慢游走，以厚重冰体刨蚀、推挤地表。锐如利刃的角峰、舒展平缓的U型谷静立山野。寒冰静静雕琢山河，携碎石一路迁徙消融，留下冰斗、冰碛湖。清冷素净的景致，藏着冰雪塑造大地的漫长史诗。`,
+  '沙漠.glb': `沙漠地貌
+长风是大漠的造物者，日夜搬运、堆敛细沙。沙丘顺着风向绵延起伏，沙纹层层舒展，随气流悄然变幻。辽阔荒原之上，黄沙漫卷，寂静辽远。风不停歇，持续重塑这片大地，书写旷野独有的苍茫诗章。`,
+  '喀斯特上层.glb': `喀斯特地表地貌
+碳酸盐岩遇水缓缓溶蚀，造就嶙峋秀美的地表奇景。峰林拔地而起，洼地错落镶嵌，石峰疏朗亭亭。流水无声溶蚀岩石，褪去岩层冗杂部分，塑成清瘦灵秀的石骨，将山水相融的灵秀，铺展于大地之上。`,
+  '喀斯特下层.glb': `喀斯特溶洞地貌
+地下水潜入岩层深处，经年累月溶蚀出幽深洞府。滴水自洞顶缓缓垂落，经年积淀，凝成钟乳、石笋与石柱。光影幽微，奇石丛生，洞内静谧无声，每一块结晶，都是水滴耗费万古时光写下的信物。`,
+  '风蚀.glb': `雅丹地貌
+远古河湖沉积的土层，长久经受狂风切割打磨。垄脊与沟槽相间排布，土丘林立，形态诡谲。荒漠罡风如刀，日夜削凿岩土，塑造出奇幻荒芜的城郭。长风不息，在戈壁之上雕刻出大地迷离的幻影。`,
+  '海峡.glb': `海峡地貌
+陆地断裂沉降，海水涌入，在两片陆地之间形成狭长水道。海峡连通两侧海域，潮浪往复奔涌。波涛日夜穿梭于此，海陆在此相拥交汇。潮汐起落不息，裹挟着沧海的讯息，见证山海恒久的相逢。`,
+  '黄土.glb': `黄土地貌
+厚重黄土随风堆积，再被流水无情切割。塬、梁、峁交错分布，沟壑纵横蔓延。千沟万壑层层延展，黄土苍茫厚重。流水经年冲刷，将平整土层撕碎，沧桑褶皱铺满大地，封存着古老土地的岁月印记。`,
+  '火山.glb': `火山地貌
+地底灼热岩浆冲破地壳喷涌而出，熔岩冷却凝结，堆筑成锥形山体与熔岩台地。火山口沉静伫立，熔岩纹路依稀可见。大地深处翻涌的热力破壤而出，沉寂山体之下，仍留存着大地曾沸腾的力量。`,
+};
+
+/* 关闭颜色管理：让取到的贴图/顶点颜色按原始数值直接输出，避免变暗/变灰 */
+THREE.ColorManagement.enabled = false;
+
+const overlay     = document.getElementById('overlay');
+const overlayMsg  = document.getElementById('overlayMsg');
+const toggleBtn   = document.getElementById('toggle');
+const toggleLabel = document.getElementById('toggleLabel');
+const modelSelect = document.getElementById('modelSelect');
+const descriptionPanel = document.getElementById('descriptionPanel');
+const descriptionTitle = document.getElementById('descriptionTitle');
+const descriptionBody = document.getElementById('descriptionBody');
+
+const terrainModels = {
+  danxia: '丹霞.glb', glacier: '冰川.glb', loess: '黄土.glb', coast: '海峡.glb',
+  yardang: '风蚀.glb', volcano: '火山.glb', surface: '喀斯特上层.glb',
+  cave: '喀斯特下层.glb', desert: '沙漠.glb'
+};
+const startTerrain = route.get('terrain');
+modelSelect.value = Object.hasOwn(terrainModels, startTerrain) ? terrainModels[startTerrain] : CONFIG.defaultModel;
+
+function selectedTerrain() {
+  return Object.keys(terrainModels).find(key => terrainModels[key] === modelSelect.value) || 'danxia';
+}
+const homeLink = document.getElementById('homeLink');
+function updateHomeLink() {
+  homeLink.href = '../index.html?terrain='+encodeURIComponent(selectedTerrain());
+  if(route.get('embedded')==='1') homeLink.onclick = event => {
+    event.preventDefault();
+    parent.postMessage({type:'particles:close'}, '*');
+  };
+}
+updateHomeLink();
+modelSelect.addEventListener('change', updateHomeLink);
+addEventListener('keydown', event => {
+  if (event.key==='Escape' && route.get('embedded')==='1') {
+    parent.postMessage({type:'particles:close'}, '*');
+    return;
+  }
+  if (event.code !== 'Space' || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target?.closest?.('button,select,input,textarea,a')) return;
+  event.preventDefault();
+  if (!event.repeat) {
+    if(route.get('embedded')==='1') parent.postMessage({type:'particles:play', terrain:selectedTerrain()}, '*');
+    else location.assign('../index.html?chapter='+encodeURIComponent(selectedTerrain()));
+  }
+});
+
+/* ---------- 渲染器 / 场景 / 相机 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);            // 透出柔和的白色 CSS 背景
+document.getElementById('app').appendChild(renderer.domElement);
+
+const scene  = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 0, CONFIG.targetSize * 1.95);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enablePan = false;
+controls.minDistance = CONFIG.targetSize * 0.9;
+controls.maxDistance = CONFIG.targetSize * 5;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.9;
+
+/* ---------- 复用临时向量，避免频繁分配 ---------- */
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3();
+const _p  = new THREE.Vector3();
+const _col = new THREE.Color();
+
+/* 让出主线程一帧，好让加载提示能刷新出来 */
+const nextTick = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+/* ============================================================
+   1) 贴图取色缓存：把材质的贴图画到 canvas 上读像素
+   ============================================================ */
+const texDataCache = new WeakMap();
+
+function getTextureData(tex) {
+  if (!tex || !tex.image) return null;
+  if (texDataCache.has(tex)) return texDataCache.get(tex);
+
+  let res = null;
+  try {
+    const img = tex.image;
+    const iw = img.width || img.naturalWidth || 0;
+    const ih = img.height || img.naturalHeight || 0;
+    if (iw > 0 && ih > 0) {
+      // 大贴图先降采样再读像素，否则 4K 贴图会很慢甚至卡死
+      const MAX = 1024;
+      const k = Math.min(1, MAX / Math.max(iw, ih));
+      const w = Math.max(1, Math.round(iw * k));
+      const h = Math.max(1, Math.round(ih * k));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, w, h);
+      res = { data: ctx.getImageData(0, 0, w, h).data, w, h };
+    }
+  } catch (e) {
+    res = null;   // 压缩贴图等读不了像素时，回退到材质基色
+  }
+  texDataCache.set(tex, res);
+  return res;
+}
+
+/* 采样贴图颜色（glTF 贴图 flipY=false，v 直接对应图片行） */
+function sampleTexture(texInfo, u, v, out) {
+  u = u - Math.floor(u);
+  v = v - Math.floor(v);
+  const x = Math.min(texInfo.w - 1, Math.floor(u * texInfo.w));
+  const y = Math.min(texInfo.h - 1, Math.floor(v * texInfo.h));
+  const i = (y * texInfo.w + x) * 4;
+  const d = texInfo.data;
+  out[0] = d[i] / 255; out[1] = d[i + 1] / 255; out[2] = d[i + 2] / 255;
+  return out;
+}
+
+/* ============================================================
+   2) 从 GLB 模型表面采样粒子（按面积加权）+ 取色
+   ============================================================ */
+async function sampleModelPoints(root, total) {
+  const meshes = [];
+  root.updateWorldMatrix(true, true);
+  root.traverse((o) => {
+    if (o.isMesh && o.geometry && o.geometry.attributes.position) meshes.push(o);
+  });
+  if (meshes.length === 0) throw new Error('模型里没有可用的网格');
+  // 每个网格：三角形面积累计
+  const infos = [];
+  let grandArea = 0;
+
+  for (const mesh of meshes) {
+    const geo = mesh.geometry;
+    const posAttr = geo.attributes.position;
+    const uvAttr  = geo.attributes.uv || null;
+    const colAttr = geo.attributes.color || null;
+    const idx     = geo.index ? geo.index.array : null;
+    const triCount = idx ? idx.length / 3 : Math.floor(posAttr.count / 3);
+
+    const cum = new Float32Array(triCount);
+    let area = 0;
+
+    for (let t = 0; t < triCount; t++) {
+      // 超大网格：每 30 万个三角形让出一次主线程，避免页面像卡死
+      if (t % 300000 === 299999) {
+        overlayMsg.textContent = `正在分析网格… ${Math.round((t / triCount) * 100)}%`;
+        await nextTick();
+      }
+      const ia = idx ? idx[t * 3] : t * 3;
+      const ib = idx ? idx[t * 3 + 1] : t * 3 + 1;
+      const ic = idx ? idx[t * 3 + 2] : t * 3 + 2;
+      _a.fromBufferAttribute(posAttr, ia).applyMatrix4(mesh.matrixWorld);
+      _b.fromBufferAttribute(posAttr, ib).applyMatrix4(mesh.matrixWorld);
+      _c.fromBufferAttribute(posAttr, ic).applyMatrix4(mesh.matrixWorld);
+      _e1.subVectors(_b, _a);
+      _e2.subVectors(_c, _a);
+      const ar = _e1.cross(_e2).length() * 0.5;
+      area += ar;
+      cum[t] = area;
+    }
+    infos.push({ mesh, geo, posAttr, uvAttr, colAttr, idx, triCount, cum, area });
+    grandArea += area;
+  }
+
+  if (grandArea <= 0) throw new Error('模型网格没有有效面积，无法采样');
+
+  // 按面积分配每网格的粒子数
+  const counts = infos.map((info) => Math.round(total * (info.area / grandArea)));
+  let sum = counts.reduce((s, v) => s + v, 0);
+  if (sum === 0) { counts[0] = total; sum = total; }
+  else counts[counts.length - 1] += total - sum;
+
+  const positions = new Float32Array(total * 3);
+  const colors    = new Float32Array(total * 3);
+  const rgba = [0, 0, 0];
+
+  let w = 0;
+  for (let m = 0; m < infos.length; m++) {
+    const info = infos[m];
+    const { posAttr, uvAttr, colAttr, idx, triCount, cum, area } = info;
+    if (info.area <= 0) continue;
+
+    const mat = Array.isArray(info.mesh.material) ? info.mesh.material[0] : info.mesh.material;
+    const texInfo = mat ? getTextureData(mat.map) : null;
+    const baseColor = mat && mat.color ? mat.color : null;
+
+    for (let n = 0; n < counts[m]; n++) {
+      // 按面积随机挑三角形
+      const r = Math.random() * area;
+      let lo = 0, hi = triCount - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid; }
+      const t = lo;
+
+      const ia = idx ? idx[t * 3] : t * 3;
+      const ib = idx ? idx[t * 3 + 1] : t * 3 + 1;
+      const ic = idx ? idx[t * 3 + 2] : t * 3 + 2;
+
+      // 三角形内均匀采样（重心坐标）
+      let u = Math.random(), v = Math.random();
+      if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      const wc = 1 - u - v;
+
+      _a.fromBufferAttribute(posAttr, ia);
+      _b.fromBufferAttribute(posAttr, ib);
+      _c.fromBufferAttribute(posAttr, ic);
+      _p.set(
+        _a.x * u + _b.x * v + _c.x * wc,
+        _a.y * u + _b.y * v + _c.y * wc,
+        _a.z * u + _b.z * v + _c.z * wc
+      ).applyMatrix4(info.mesh.matrixWorld);
+
+      const o = w * 3;
+      positions[o] = _p.x; positions[o + 1] = _p.y; positions[o + 2] = _p.z;
+
+      // 取色优先级：贴图 > 顶点色 > 材质基色
+      if (texInfo && uvAttr) {
+        const ua = uvAttr.getX(ia), va = uvAttr.getY(ia);
+        const ub = uvAttr.getX(ib), vb = uvAttr.getY(ib);
+        const uc = uvAttr.getX(ic), vc = uvAttr.getY(ic);
+        sampleTexture(texInfo, ua * u + ub * v + uc * wc, va * u + vb * v + vc * wc, rgba);
+        _col.setRGB(rgba[0], rgba[1], rgba[2]);
+      } else if (colAttr) {
+        _col.setRGB(
+          colAttr.getX(ia) * u + colAttr.getX(ib) * v + colAttr.getX(ic) * wc,
+          colAttr.getY(ia) * u + colAttr.getY(ib) * v + colAttr.getY(ic) * wc,
+          colAttr.getZ(ia) * u + colAttr.getZ(ib) * v + colAttr.getZ(ic) * wc
+        );
+      } else if (baseColor) {
+        _col.copy(baseColor);
+      } else {
+        _col.setRGB(0.5, 0.55, 0.7);
+      }
+
+      colors[o] = _col.r; colors[o + 1] = _col.g; colors[o + 2] = _col.b;
+      w++;
+    }
+  }
+
+  return { positions, colors, count: w };
+}
+
+/* 归一化：居中 + 缩放到 targetSize */
+function normalize(positions, count, targetSize) {
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < count; i++) {
+    const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+  const maxDim = Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1;
+  const s = targetSize / maxDim;
+  for (let i = 0; i < count; i++) {
+    positions[i * 3]     = (positions[i * 3]     - cx) * s;
+    positions[i * 3 + 1] = (positions[i * 3 + 1] - cy) * s;
+    positions[i * 3 + 2] = (positions[i * 3 + 2] - cz) * s;
+  }
+}
+
+/* ============================================================
+   3) 用 canvas 画文字 → 逐像素采样成粒子点
+   ============================================================ */
+function sampleTextPoints(text, targetSize) {
+  const W = 2048, H = 1024;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+
+  const fontOf = (size) =>
+    `600 ${size}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+  const maxW = W * 0.9, maxH = H * 0.82;
+  const [title, ...bodyParts] = text.split('\n');
+  const body = bodyParts.join('');
+  let bodySize = 128;
+  let lines = [];
+
+  const wrap = () => {
+    const result = [];
+    let line = '';
+    for (const char of Array.from(body)) {
+      const candidate = line + char;
+      if (line && ctx.measureText(candidate).width > maxW) {
+        result.push(line);
+        line = char;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) result.push(line);
+    return result;
+  };
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    ctx.font = fontOf(bodySize);
+    lines = wrap();
+    const titleSize = bodySize * 1.5;
+    const titleHeight = titleSize * 1.24;
+    const bodyLineHeight = bodySize * 1.3;
+    const gap = bodySize * 0.22;
+    const totalHeight = titleHeight + gap + lines.length * bodyLineHeight;
+    ctx.font = fontOf(titleSize);
+    const titleTooWide = ctx.measureText(title).width > maxW;
+    if (totalHeight <= maxH && !titleTooWide) break;
+    bodySize *= Math.min(maxH / totalHeight, titleTooWide ? maxW / ctx.measureText(title).width : 1) * 0.96;
+  }
+  ctx.font = fontOf(bodySize);
+  lines = wrap();
+
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const titleSize = bodySize * 1.5;
+  const titleHeight = titleSize * 1.24;
+  const bodyLineHeight = bodySize * 1.3;
+  const gap = bodySize * 0.22;
+  const totalHeight = titleHeight + gap + lines.length * bodyLineHeight;
+  const top = H / 2 - totalHeight / 2;
+  ctx.font = fontOf(titleSize);
+  ctx.fillText(title, W / 2, top + titleHeight / 2);
+  ctx.font = fontOf(bodySize);
+  const firstBodyY = top + titleHeight + gap + bodyLineHeight / 2;
+  lines.forEach((line, i) => ctx.fillText(line, W / 2, firstBodyY + i * bodyLineHeight));
+
+  const data = ctx.getImageData(0, 0, W, H).data;
+
+  // 收集不透明像素
+  const px = [], py = [];
+  const step = 2;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let y = 0; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      if (data[(y * W + x) * 4 + 3] > 128) {
+        px.push(x); py.push(y);
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (px.length === 0) return [];
+
+  const bw = maxX - minX || 1, bh = maxY - minY || 1;
+  const scale = targetSize / Math.max(bw, bh, 1);
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+
+  const out = new Array(px.length);
+  for (let i = 0; i < px.length; i++) {
+    out[i] = {
+      x: (px[i] - cx) * scale,
+      y: -(py[i] - cy) * scale,
+    };
+  }
+  return out;
+}
+
+/* ============================================================
+   4) 着色器：模型位置 ←→ 文字位置 的粒子变形
+   ============================================================ */
+const vertexShader = /* glsl */`
+  attribute vec3  aTextPos;
+  attribute vec3  aColorA;
+  attribute float aRand;
+  attribute float aDelay;
+  attribute float aSize;
+
+  uniform float uProgress;    // 0 = 模型, 1 = 文字
+  uniform float uTime;
+  uniform float uPerspective;
+  uniform float uPointSize;
+  uniform float uBurst;
+  uniform float uStagger;
+
+  varying vec3  vColor;
+  varying float vAlpha;
+
+  void main() {
+    // 错峰进度
+    float t = clamp(uProgress * (1.0 + uStagger) - aDelay * uStagger, 0.0, 1.0);
+    t = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+
+    // 变形中间向外炸开，避免粒子走直线
+    vec3 dir = normalize(vec3(
+      fract(aRand * 17.31) - 0.5,
+      fract(aRand * 71.77) - 0.5,
+      fract(aRand * 43.13) - 0.5
+    ) + 0.0001);
+    float arc = sin(t * 3.14159265);
+    vec3 swirl = vec3(-dir.z, dir.y * 0.2, dir.x);
+
+    vec3 pos = mix(position, aTextPos, t);
+    pos += dir * arc * uBurst;
+    pos += swirl * sin(t * 6.2831853) * arc * uBurst * 0.08;
+
+    // 模型状态下的轻微呼吸
+    float idle = 1.0 - uProgress;
+    pos.y += sin(uTime * 0.8 + aRand * 12.0) * 0.045 * idle;
+
+    // 每个粒子始终保留模型原色；文字阶段只重新排列颜色位置。
+    vColor = aColorA;
+    vAlpha = 1.0;
+
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mv;
+    float textPointScale = mix(1.0, 0.55, t);
+    gl_PointSize = uPointSize * aSize * textPointScale * uPerspective / max(-mv.z, 0.001);
+  }
+`;
+
+const fragmentShader = /* glsl */`
+  varying vec3  vColor;
+  varying float vAlpha;
+
+  void main() {
+    vec2 c = gl_PointCoord - vec2(0.5);
+    float d = length(c);
+    if (d > 0.5) discard;
+    float a = 1.0 - smoothstep(0.38, 0.5, d);
+    gl_FragColor = vec4(vColor, a * vAlpha);
+  }
+`;
+
+/* ============================================================
+   5) 组装
+   ============================================================ */
+let points = null;
+let material = null;
+let progress = 0;
+let progressTarget = 0;
+let showingText = false;
+let camTween = null;
+function getCameraDistance() {
+  const horizontalFit = (CONFIG.targetSize * 0.5) /
+    (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
+  return Math.max(CONFIG.targetSize * 1.95, horizontalFit * 1.08);
+}
+let cameraDistance = getCameraDistance();
+const clock = new THREE.Clock();
+
+let prepareTextParticles = null;
+
+function buildTextPositions(modelTitle, aColorA, N2) {
+  const textPts = sampleTextPoints(modelTitle, CONFIG.targetSize);
+
+  const aTextPos = new Float32Array(N2 * 3);
+  const M = textPts.length;
+  if (M > 0) {
+    // 把文字目标点从左到右排序，再将模型已有色相从头到尾对应过去。
+    const textOrder = Array.from({ length: M }, (_, i) => i);
+    textOrder.sort((a, b) =>
+      textPts[a].x - textPts[b].x || textPts[a].y - textPts[b].y
+    );
+
+    const colorHue = new Float32Array(N2);
+    const colorOrder = Array.from({ length: N2 }, (_, i) => i);
+    for (let i = 0; i < N2; i++) {
+      const r = aColorA[i * 3], g = aColorA[i * 3 + 1], b = aColorA[i * 3 + 2];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min;
+      let hue = 0;
+      if (delta > 0) {
+        if (max === r) hue = ((g - b) / delta) % 6;
+        else if (max === g) hue = (b - r) / delta + 2;
+        else hue = (r - g) / delta + 4;
+        hue = (hue / 6 + 1) % 1;
+      }
+      colorHue[i] = hue;
+    }
+    colorOrder.sort((a, b) => colorHue[a] - colorHue[b]);
+
+    for (let rank = 0; rank < N2; rank++) {
+      const particle = colorOrder[rank];
+      const textPoint = textOrder[Math.min(M - 1, Math.floor((rank * M) / N2))];
+      const p = textPts[textPoint];
+      const o = particle * 3;
+      aTextPos[o] = p.x + (Math.random() - 0.5) * 0.012;
+      aTextPos[o + 1] = p.y + (Math.random() - 0.5) * 0.012;
+      aTextPos[o + 2] = (Math.random() - 0.5) * 0.06;
+    }
+  }
+  return aTextPos;
+}
+
+async function build(modelRoot, modelTitle) {
+  const N = CONFIG.particleCount;
+
+  // --- 模型粒子 ---
+  overlayMsg.textContent = '正在分析网格…';
+  await nextTick();
+  const sampled = await sampleModelPoints(modelRoot, N);
+  const N2 = Math.min(N, sampled.count);
+  const aPos = sampled.positions.subarray(0, N2 * 3);
+  const aColorA = sampled.colors.subarray(0, N2 * 3);
+  normalize(aPos, N2, CONFIG.targetSize);
+
+  // --- 每个粒子的随机参数 ---
+  const aRand  = new Float32Array(N2);
+  const aDelay = new Float32Array(N2);
+  const aSize  = new Float32Array(N2);
+  for (let i = 0; i < N2; i++) {
+    aRand[i]  = Math.random();
+    aDelay[i] = Math.random();
+    aSize[i]  = 0.82 + Math.random() * 0.26;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(aPos, 3));
+  // Build the text targets only when the viewer switches to text.
+  geo.setAttribute('aTextPos', new THREE.BufferAttribute(aPos, 3));
+  prepareTextParticles = () => {
+    const positions = buildTextPositions(modelTitle, aColorA, N2);
+    geo.setAttribute('aTextPos', new THREE.BufferAttribute(positions, 3));
+  };
+  geo.setAttribute('aColorA',  new THREE.BufferAttribute(aColorA, 3));
+  geo.setAttribute('aRand',    new THREE.BufferAttribute(aRand, 1));
+  geo.setAttribute('aDelay',   new THREE.BufferAttribute(aDelay, 1));
+  geo.setAttribute('aSize',    new THREE.BufferAttribute(aSize, 1));
+
+  material = new THREE.ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uProgress:    { value: 0 },
+      uTime:        { value: 0 },
+      uPerspective: { value: 1000 },
+      uPointSize:   { value: CONFIG.pointSize },
+      uBurst:       { value: CONFIG.targetSize * 0.62 },
+      uStagger:     { value: 0.34 },
+    },
+  });
+
+  const previousPoints = points;
+  points = new THREE.Points(geo, material);
+  points.frustumCulled = false;
+  if (previousPoints) {
+    scene.remove(previousPoints);
+    previousPoints.geometry.dispose();
+    previousPoints.material.dispose();
+  }
+  scene.add(points);
+
+  progress = 0;
+  progressTarget = 0;
+  showingText = false;
+  camTween = null;
+  toggleBtn.classList.remove('on');
+  toggleLabel.textContent = '变成文字';
+  descriptionPanel.classList.remove('visible');
+  descriptionPanel.setAttribute('aria-hidden', 'true');
+  controls.autoRotate = true;
+  updatePerspective();
+  controls.target.set(0, 0, 0);
+  camera.position.set(0, 0, cameraDistance);
+  controls.update();
+}
+
+/* 把屏幕高度换算成 gl_PointSize 的透视系数 */
+function updatePerspective() {
+  if (!material) return;
+  const h = renderer.domElement.height;   // 物理像素高
+  const fovRad = (camera.fov * Math.PI) / 180;
+  material.uniforms.uPerspective.value = h / (2 * Math.tan(fovRad / 2));
+}
+
+/* ============================================================
+   6) 交互
+   ============================================================ */
+toggleBtn.addEventListener('click', () => {
+  if (!points) return;
+  if (!showingText && prepareTextParticles) {
+    prepareTextParticles();
+    prepareTextParticles = null;
+  }
+  showingText = !showingText;
+  progressTarget = showingText ? 1 : 0;
+
+  toggleBtn.classList.toggle('on', showingText);
+  toggleLabel.textContent = showingText ? '恢复模型' : '变成文字';
+
+  if (showingText) {
+    // 转到文字：停自转，并把相机缓缓转到正前方
+    controls.autoRotate = false;
+    const textZoom = camera.aspect > 1.2 ? 0.68 : 1.0;
+    camTween = {
+      from: camera.position.clone(),
+      to: new THREE.Vector3(0, 0, cameraDistance * textZoom),
+      t: 0,
+    };
+  } else {
+    camTween = {
+      from: camera.position.clone(),
+      to: new THREE.Vector3(0, 0, cameraDistance),
+      t: 0,
+    };
+    controls.autoRotate = true;
+  }
+});
+
+function smoothstep(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // 变形进度阻尼插值
+  progress += (progressTarget - progress) * Math.min(1, dt * 2.6);
+  if (material) {
+    material.uniforms.uProgress.value = progress;
+    material.uniforms.uTime.value = clock.elapsedTime;
+  }
+  const showDescription = showingText && progress >= 0.985;
+  descriptionPanel.classList.toggle('visible', showDescription);
+  descriptionPanel.setAttribute('aria-hidden', String(!showDescription));
+
+  // 相机转向正前方
+  if (camTween) {
+    camTween.t = Math.min(1, camTween.t + dt / 1.6);
+    camera.position.lerpVectors(camTween.from, camTween.to, smoothstep(camTween.t));
+    if (camTween.t >= 1) camTween = null;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  cameraDistance = getCameraDistance();
+  camera.position.set(0, 0, cameraDistance);
+  updatePerspective();
+});
+
+/* ============================================================
+   7) 启动
+   ============================================================ */
+const loader = new GLTFLoader();
+let animationStarted = false;
+
+async function loadSelectedModel() {
+  const fileName = modelSelect.value;
+  const modelUrl = new URL(encodeURIComponent(fileName), window.location.href).href;
+  modelSelect.disabled = true;
+  document.body.classList.add('loading');
+  overlay.classList.remove('hide', 'error');
+  overlayMsg.textContent = `正在加载 ${fileName}…`;
+
+  try {
+    const response = await fetch(modelUrl + '.gz');
+    if (!response.ok) throw new Error(`Model request failed: ${response.status}`);
+    const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
+    const model = await new Response(stream).arrayBuffer();
+    const gltf = await new Promise((resolve, reject) => loader.parse(model, '', resolve, reject));
+
+    const description = MODEL_DESCRIPTIONS[fileName] || fileName.replace(/\.glb$/i, '');
+    const [title, ...body] = description.split('\n');
+    descriptionTitle.textContent = title;
+    descriptionBody.textContent = body.join('');
+    descriptionPanel.classList.remove('visible');
+    descriptionPanel.setAttribute('aria-hidden', 'true');
+    await build(gltf.scene, title);
+    overlay.classList.add('hide');
+    document.body.classList.remove('loading');
+    if (!animationStarted) {
+      animationStarted = true;
+      animate();
+    }
+  } catch (err) {
+    console.error(err);
+    showError(`加载 ${fileName} 失败。请刷新页面后重试。`);
+  } finally {
+    modelSelect.disabled = false;
+  }
+}
+
+modelSelect.addEventListener('change', loadSelectedModel);
+loadSelectedModel();
+
+function showError(html) {
+  overlay.classList.add('error');
+  overlay.classList.remove('hide');
+  overlayMsg.innerHTML = html;
+}
+</script>
+</body>
+</html>

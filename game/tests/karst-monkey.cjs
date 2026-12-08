@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');global.localStorage={getItem:()=>null,setItem(){},removeItem(){}};
+for(const n of ['config','chapter-config','annotation-updates','ground-path','player-controller','player-animator','camera-controller','scene-transition','cave-transition','physics','level-transition','danxia-gameplay','chapter-controller'])require('../'+n+'.js');
+const s=ChapterController.createState();ChapterController.enter(s,'surface',false);s.player.x=1070;s.surfaceEffectUnlocked=true;s.surfaceEffectEnabled=true;KarstMonkey.step(s,{},1/120);
+assert.equal(s.karstMonkey.index,5);assert.equal(s.karstMonkey.frame,0);
+const tick=(input={},n=1)=>{for(let i=0;i<n;i++)ChapterController.step(s,input,1/120)};
+tick({right:true},20);assert(s.karstMonkey.frame>0);const movingX=s.player.x;tick({},90);assert.equal(s.karstMonkey.index,6);assert.equal(s.karstMonkey.frame,0);assert(s.player.x>movingX);assert.equal(s.player.x,KarstMonkey.anchor(6).x);
+tick({left:true});tick({},90);assert.equal(s.karstMonkey.index,5);assert.equal(s.karstMonkey.facing,-1);
+tick({right:true},1200);assert.equal(s.karstMonkey.index,11);assert.equal(s.karstMonkey.frame,0);
+KarstMonkey.toggle(s);assert(s.player.grounded);assert.equal(s.karstMonkey,null);assert(!s.surfaceEffectEnabled);assert.equal(s.player.y,s.sceneManager.paths.surface.height(s.player.x));
+KarstMonkey.toggle(s);tick();assert(s.karstMonkey);ChapterController.enter(s,'cave',false);assert.equal(s.karstMonkey,null);
+console.log('PASS monkey spawn, adjacent hops, frame progression, release lands/idle, direction, boundary, E return and scene reset');

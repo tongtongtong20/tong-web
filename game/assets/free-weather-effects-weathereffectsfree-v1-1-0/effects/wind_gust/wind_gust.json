@@ -1,0 +1,50 @@
+{
+  "name": "wind gust",
+  "description": "wind lines sweeping left to right",
+  "clips": {
+    "effect": {
+      "sheet": "effect.png",
+      "frame_size": [
+        384,
+        192
+      ],
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "pivot": [
+        192,
+        96
+      ]
+    },
+    "gust_dirs": {
+      "sheet": "gust_dirs.png",
+      "frame_size": [
+        382,
+        382
+      ],
+      "frames_per_direction": 8,
+      "rows": 8,
+      "directions": [
+        "S",
+        "SE",
+        "E",
+        "NE",
+        "N",
+        "NW",
+        "W",
+        "SW"
+      ],
+      "direction_rows": "Row order top to bottom: S, SE, E, NE, N, NW, W, SW",
+      "fps": 12.0,
+      "loop": true,
+      "pivot": [
+        191.0,
+        191.0
+      ],
+      "layer": "front",
+      "additive": false,
+      "description": "wind lines blowing along the heading: one row per heading (S SE E NE N NW W SW), 8 frames each, a loop"
+    }
+  },
+  "pivot_note": "Pivot (x, y in pixels inside each frame): the point to place on the ground or at the source of the effect."
+}

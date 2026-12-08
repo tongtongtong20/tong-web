@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地貌漫游</title>
+
+<style>
+:root {
+  --game-cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path fill="white" stroke="black" stroke-width="1.5" d="M6,2 L6,26 L12,20 L16,29 L20,27 L16,18 L24,18 Z" /></svg>') 6 2, auto;
+}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101c1a;cursor:var(--game-cursor)}body{display:grid;place-items:center}canvas{display:block;outline:none;cursor:var(--game-cursor)}#error{position:absolute;color:#eee;font:16px sans-serif}
+</style>
+<link rel="stylesheet" href="exploration-ui.css">
+<link rel="stylesheet" href="guide-pages.css">
+<link rel="stylesheet" href="world-map.css?v=china-home-2">
+<link rel="stylesheet" href="world-map-icon.css">
+<main id="stage"><canvas id="game" tabindex="0" aria-label="地貌漫游。A、D 或左右方向键移动，走出出口进入下一章，喀斯特洞口自动下洞，R 重新开始当前关卡。"></canvas></main>
+<div id="error"></div>
+<link rel="stylesheet" href="atlas-home.css">
+<section id="atlas-home" aria-label="地貌首页" hidden>
+<canvas id="scene" tabindex="0" role="img" aria-label="地貌交互场景。滚轮切换镜头，横向拖动转动地貌，俯视时点击选择，近地时点击地貌进入关卡。"></canvas>
+<aside id="pose-editor" aria-label="地貌姿态编辑" hidden>
+  <header><strong>近地视角 · 姿态调整</strong><button type="button" data-close aria-label="关闭编辑面板">关闭</button></header>
+  <nav><button type="button" data-step="-1" aria-label="上一个模型">←</button><select aria-label="当前模型"></select><button type="button" data-step="1" aria-label="下一个模型">→</button></nav>
+  <div data-fields></div>
+  <footer><button type="button" data-reset>还原当前模型</button><button type="button" data-export>导出参数</button><span id="pose-status" role="status"></span></footer>
+  <textarea id="pose-export" aria-label="九个地貌的参数，可复制" rows="5" readonly hidden></textarea>
+</aside>
+</section>
+<div id="chapter-loading" role="status" hidden>正在加载关卡…</div>
+<canvas id="world-cloud" hidden></canvas>
+<script>
+{
+  const route=new URLSearchParams(location.search);
+  const home=route.get('editor')!=='1'&&route.get('play')!=='1'&&!route.has('chapter');
+  document.querySelector('#atlas-home').hidden=!home;
+  document.body.classList.toggle('atlas-visible',home);
+}
+</script>
+<script defer src="atlas-geometry.js"></script>
+<script defer src="atlas-home.js"></script>
+<script defer src="config.js?v=jerboa-only-jump-1"></script>
+<script defer src="chapter-config.js"></script>
+<script defer src="annotation-updates.js"></script>
+<script defer src="ground-path.js"></script>
+<script defer src="player-controller.js?v=danxia-review-4"></script>
+<script defer src="player-animator.js"></script>
+<script defer src="camera-controller.js"></script>
+<script defer src="scene-transition.js"></script>
+<script defer src="cave-transition.js"></script>
+<script defer src="physics.js?v=danxia-review-4"></script>
+<script defer src="level-transition.js"></script>
+<script defer src="progress-recovery.js?v=recovered-progress-1"></script>
+<script defer src="danxia-gameplay.js?v=danxia-review-4"></script>
+<script defer src="cave-selection.js"></script>
+<script defer src="coast-tide.js?v=approved-1"></script>
+<script defer src="chapter-controller.js?v=danxia-review-4"></script>
+<script defer src="foreground-layer.js"></script>
+<script defer src="landform-guide-bundled.js?v=1"></script>
+<script defer src="guide-pages.js?v=bundled-1"></script>
+<script defer src="game-help.js"></script>
+<script defer src="exploration-ui.js"></script>
+<script defer src="audio-system.js?v=quiet-2"></script>
+
+<script defer src="world-map-system.js?v=unified-atlas-1"></script>
+<script defer src="game.js?v=unified-atlas-1"></script>
+<link rel="stylesheet" href="menu-simple.css?v=1">
+</html>
+

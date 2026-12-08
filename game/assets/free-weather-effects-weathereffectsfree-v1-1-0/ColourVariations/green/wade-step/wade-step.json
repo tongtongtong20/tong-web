@@ -1,0 +1,25 @@
+{
+  "name": "wade step (from Water & Splash Effects) (green)",
+  "clips": {
+    "effect": {
+      "sheet": "effect.png",
+      "frame_size": [
+        320,
+        320
+      ],
+      "frames": 6,
+      "fps": 16.0,
+      "loop": false,
+      "pivot": [
+        160.0,
+        160.0
+      ],
+      "layer": "front",
+      "additive": false,
+      "attach": "feet",
+      "description": "one step through ankle-deep water"
+    }
+  },
+  "pivot_note": "Pivot is the anchor point inside each frame (x, y in pixels): the centre, or for directional clips the origin point.",
+  "layer_note": "layer: ground = draw under characters; front = draw over them."
+}

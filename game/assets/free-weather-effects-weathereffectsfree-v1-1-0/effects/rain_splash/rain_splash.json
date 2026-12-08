@@ -1,0 +1,21 @@
+{
+  "name": "rain splash",
+  "description": "a raindrop crown and ring on the ground",
+  "clips": {
+    "effect": {
+      "sheet": "effect.png",
+      "frame_size": [
+        192,
+        192
+      ],
+      "frames": 6,
+      "fps": 14,
+      "loop": false,
+      "pivot": [
+        96,
+        154
+      ]
+    }
+  },
+  "pivot_note": "Pivot (x, y in pixels inside each frame): the point to place on the ground or at the source of the effect."
+}

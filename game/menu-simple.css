@@ -1,0 +1,47 @@
+/* Shared, minimal toolbar panels. */
+#toolbar,#discovery-index-button,#settings-panel,#discovery-index-panel,#controls-card{color:#fff}
+#settings-panel,#discovery-index-panel,#controls-card{background:rgba(10,28,35,.96);border:1px solid #ffffff24;border-radius:10px;box-shadow:0 8px 28px #0004;font:14px/1.65 system-ui;padding:16px;max-width:calc(100vw - 32px)}
+#settings-panel{min-width:190px}#maps{display:none!important}#map-list{border:0;margin:0;padding:0}
+#settings-panel button{padding:8px 12px;border-radius:5px}
+#settings-panel *,#discovery-index-panel *,#controls-card *{color:#fff!important}
+#index-content .index-category-title{font-weight:500;margin:12px 0 4px}
+.index-item{background:none;padding:5px 10px}.index-item.locked{opacity:1;background:none}
+#discovery-index-panel h3{font-size:15px;font-weight:500}
+#controls-card{width:min(360px,88%);padding:24px}#controls-title{font-size:18px;margin-bottom:14px}#controls-card p{margin:12px 0}
+
+/* Gameplay help: white text only, with no panel or dimming layer. */
+#controls-panel{background:transparent!important}
+#controls-card{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0;width:min(640px,90%);padding:24px;color:#fff;font:15px/1.8 system-ui}
+#controls-card p{margin:12px 0}#controls-title{font-size:20px}#controls-close{color:#fff;background:none}
+
+/* Quiet, lower-centred text menus. */
+#controls-panel{display:block;background:none!important}
+#controls-card{position:absolute;left:50%;top:auto;bottom:15%;transform:translateX(-50%);width:max-content;max-width:90%;max-height:65%;padding:0!important;text-align:center;outline:none;font:400 clamp(13px,1.15vw,18px)/2.25 system-ui;letter-spacing:.07em}
+#controls-card p{margin:0}#controls-close{display:none!important}
+#settings-panel,#discovery-index-panel{left:50%;right:auto;top:auto;bottom:14%;transform:translateX(-50%);background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0;padding:0;max-height:60%;text-align:center;color:#fff!important}
+#settings-panel{width:min(660px,86%)}#map-list{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 22px}#map-list[hidden]{display:none!important}
+#settings-panel button{background:none!important;text-align:center;font-weight:400;letter-spacing:.08em;padding:6px}
+#discovery-index-panel{width:min(640px,86%)}#index-content{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 20px}
+#discovery-index-panel h3{border:0;justify-content:center;gap:18px;font-weight:400}
+.index-item,.index-item:hover,.index-item.locked:hover{background:none!important}.index-category{margin:0}.index-item{padding:3px}.index-category-title{font-weight:400!important}
+@media(max-width:560px){#index-content,#map-list{grid-template-columns:repeat(2,1fr)}#controls-card{bottom:12%;letter-spacing:0}}
+
+/* Dropdown menus remain anchored beneath their toolbar buttons. */
+#settings-panel{left:3%;right:auto;top:11%;bottom:auto;transform:none;width:190px;max-height:78%;text-align:left}
+#map-list{display:block}
+#settings-panel button{text-align:left;padding:7px 12px}
+#discovery-index-panel{left:auto;right:2%;top:11%;bottom:auto;transform:none;width:280px;max-height:76%;text-align:left}
+#index-content{display:block}
+#discovery-index-panel h3{justify-content:space-between}
+.index-category{margin-bottom:14px}
+
+#controls-card{bottom:8%;min-height:2.25em}
+#controls-card .controls-content p:not([hidden]){animation:control-line-in .35s ease-out both}
+@keyframes control-line-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#controls-card .controls-content p:not([hidden]){animation:none}}
+
+/* Replace text in place: no opacity reset or entrance animation. */
+#controls-card .controls-content p:not([hidden]){animation:none!important;transform:none;opacity:1}
+#controls-card{width:min(560px,90%);height:2.5em;min-height:2.5em;overflow:visible}
+#controls-card .controls-content p{white-space:nowrap}
+#settings-panel,#discovery-index-panel{background:rgba(85,125,133,.88)!important;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.22)!important;border-radius:8px!important;padding:12px!important;box-shadow:0 5px 20px rgba(45,78,85,.15)!important;color:#fff}

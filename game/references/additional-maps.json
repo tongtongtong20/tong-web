@@ -1,0 +1,51 @@
+[
+  {
+    "id": "danxia",
+    "image": "assets/danxia.png",
+    "routeReference": "references/routes/丹霞地貌路线图.png",
+    "status": "connected-independent-chapter",
+    "configuration": "chapter-config.js"
+  },
+  {
+    "id": "glacier",
+    "image": "assets/glacier.png",
+    "routeReference": "references/routes/冰川地貌路线图.png",
+    "status": "connected-independent-chapter",
+    "configuration": "chapter-config.js"
+  },
+  {
+    "id": "desert",
+    "image": "assets/desert.png",
+    "routeReference": "references/routes/沙漠地貌路线.png",
+    "status": "connected-independent-chapter",
+    "configuration": "chapter-config.js"
+  },
+  {
+    "id": "yardang",
+    "image": "assets/yardang.png",
+    "routeReference": "references/routes/雅丹地貌路线.png",
+    "status": "connected-independent-chapter",
+    "configuration": "chapter-config.js"
+  },
+  {
+    "id": "coast",
+    "image": "assets/coast.png",
+    "routeReference": "references/routes/海峡地貌路线图.png",
+    "status": "connected-independent-chapter",
+    "configuration": "chapter-config.js"
+  },
+  {
+    "id": "loess",
+    "image": "assets/loess.png",
+    "routeReference": "references/routes/黄土地貌路线图.png",
+    "status": "connected-independent-chapter",
+    "configuration": "chapter-config.js"
+  },
+  {
+    "id": "volcano",
+    "image": "assets/volcano.png",
+    "routeReference": "references/routes/火山地貌路线.png",
+    "status": "connected-independent-chapter",
+    "configuration": "chapter-config.js"
+  }
+]

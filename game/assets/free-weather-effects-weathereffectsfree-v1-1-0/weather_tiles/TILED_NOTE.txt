@@ -1,0 +1,18 @@
+Rain and snow tiles with the direction scroll shader
+
+rain_tile.png and snow_tile.png are 1024 x 1024 and tile seamlessly in both directions.
+
+Godot 4
+1. Add a ColorRect that covers the view (or a CanvasLayer with one).
+2. Give it a ShaderMaterial with godot/weather_scroll.gdshader.
+3. Set "tile" to rain_tile.png or snow_tile.png and set base_deg to 101.5 (rain) or 90 (snow).
+4. direction_deg sets where the weather travels: 0 right, 90 down, 180 left, 270 up, any value between.
+   speed is in tiles per second along that direction. tile_px sets the on-screen size of one tile (1024 = 1:1).
+   From script: material.set_shader_parameter("direction_deg", 37.0); material.set_shader_parameter("rect_size", rect.size)
+
+Tiled
+Tiled does not scroll anything by itself, so the shader does the movement in the game:
+1. Add an Image Layer and use rain_tile.png or snow_tile.png as its image. Tick "Repeat X" and "Repeat Y" so the tile fills the map at any size.
+2. Set the layer's parallax factor if you want the weather to follow the camera slower or faster than the ground.
+3. Name the layer "weather_rain" or "weather_snow". When the map is loaded in Godot, put the weather_scroll shader on that layer's node (or on a ColorRect over it) and set direction_deg and speed there.
+The same tile also works as a normal 1024 px tile in a Tiled tileset.

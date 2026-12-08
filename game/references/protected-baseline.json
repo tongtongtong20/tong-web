@@ -1,0 +1,23 @@
+{
+  "config.js": "82d226867275d1ba43126b8683a0a959504020af83eb0197fed8df1505c9729a",
+  "ground-path.js": "bbe47d2b84bcc600a0f05adc32c2f2d1a8393a84f0f7d267ccedf966468b0206",
+  "cave-transition.js": "4bf0362c6036e83ed924b26423cda0c012aebf35c9224d2374d338eaedf37c1d",
+  "scene-transition.js": "aec5238b47e051d82e869b09bc550c3db6ba146fcf6cd295af7a89cb6b1c5fd6",
+  "camera-controller.js": "59dd4123b8adc4daa0dbfc3a6d0083941b80f56ca919f61f787c8183208b8072",
+  "player-controller.js": "666e3f578183d0c3a7c73de4731800ef128b3063937853ec49cdb1063a7c1cee",
+  "player-animator.js": "5b9b5b6f662534e78db092d92bbc20106db715e63b3b88165ed3e2a465e9b897",
+  "physics.js": "d312bb5153e749caacce30ab87e335fec537ae21d14eb078666eda0de4074cde",
+  "assets/cave.png": "19cd2f963d8c02aabdf7cb7bb2af31aaec63fdfd1a566c14d333c487fc1e6a07",
+  "assets/coast.png": "ec7b491cd71b6139751f4093d3de2052fe04dfb4efa913854ebece60c22d31b8",
+  "assets/danxia.png": "0cd7ceaed9a71ccccc971dc1513f9a93319b3e7189e54613f5a481b177f0364f",
+  "assets/desert.png": "1d7e549b50792c8f46f1877db9ab2ae83b9ce6fc04b48336c08d26fcf51830e5",
+  "assets/glacier.png": "3c1d8fb8db543de679b25e0de9fe884075f2f8a79258c658b4b07d3011e640d7",
+  "assets/loess.png": "6943505a8e9d1d2c0b18b73287bf4bc18e2fd14f52967c826642383cdc697ed8",
+  "assets/player-atlas.png": "321925a7fb1d970519fc0124aafcde8407208153c3b57e4693d3363fed4d2eda",
+  "assets/player-frames.json": "ce694621232bf90669aa8f43afdb2ebd6c71ed0b032984091c9d4adeb496ddb6",
+  "assets/player.png": "8124e4342b8d8d72357c6069ed83d140fe369ce2ccf98a4c6e14cdb9b03b7a58",
+  "assets/source-manifest.json": "ef4ed7c9b02aa0ac830162d13c26345462e23e57b7938da143f773c009ab26d5",
+  "assets/surface.png": "31e720094455b400f75d99b05e07223bef816b8b736ad6320e8da4192c39b39a",
+  "assets/volcano.png": "14ecd25a8f17aad22e6b7302f3e39ec779b3ae3887bbff4bfec47d072edebdba",
+  "assets/yardang.png": "99d628b7454803c50f0dec49f4cd4f9299a355c774abe08b49791b13496f7d98"
+}
